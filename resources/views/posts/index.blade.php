@@ -1,76 +1,70 @@
 <x-layout>
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Header -->
-        <div class="mb-8">
-            <h2 class="text-3xl font-bold text-gray-900">Najnowsze Posty</h2>
-            <p class="mt-2 text-gray-600">Odkryj najnowsze artykuły z świata programowania</p>
-        </div>
+    <div class="max-w-6xl mx-auto px-4 py-10">
 
-        <!-- Filters/Search Bar -->
-        <div class="mb-6 flex flex-col sm:flex-row gap-4">
-            <div class="flex-1">
-                <input type="text" placeholder="Szukaj postów..."
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
-            </div>
-            <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                <option>Wszystkie kategorie</option>
-                <option>Laravel</option>
-                <option>React</option>
-                <option>AI & Copilot</option>
-            </select>
-        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <h1 class="text-3xl font-bold tracking-tight">Blog</h1>
 
-        <!-- Posts Grid -->
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-
-            @forelse ($posts as $post)
-                <article
-                    class="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden">
-                    <div class="h-48 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-                        <span class="text-6xl">{{ $post->photo ?? '📝' }}</span>
-                    </div>
-                    <div class="p-6">
-                        <div class="flex items-center gap-2 mb-3">
-                            @if ($post->is_published)
-                                <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full">
-                                    Opublikowany
-                                </span>
-                            @else
-                                <span class="px-3 py-1 bg-gray-100 text-gray-800 text-xs font-semibold rounded-full">
-                                    Szkic
-                                </span>
-                            @endif
-                        </div>
-                        <h3 class="text-xl font-bold text-gray-900 mb-2 hover:text-indigo-600 cursor-pointer">
-                            <a href="{{ route('posts.show', $post->slug) }}">{{ $post->title }}</a>
-                        </h3>
-                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">
-                            {{ $post->lead ?? Str::limit(strip_tags($post->content), 150) }}
-                        </p>
-                        <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-                            <div class="flex items-center gap-2">
-                                <div
-                                    class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-sm font-semibold">
-                                    {{ strtoupper(substr($post->author, 0, 2)) }}
-                                </div>
-                                <span class="text-sm text-gray-700 font-medium">{{ $post->author }}</span>
-                            </div>
-                            <span class="text-sm text-gray-500">{{ $post->created_at->diffForHumans() }}</span>
-                        </div>
-                    </div>
-                </article>
-            @empty
-                <div class="col-span-full text-center py-12">
-                    <p class="text-gray-500 text-lg">Brak postów do wyświetlenia.</p>
-                    <a href="/posts/create" class="text-indigo-600 hover:text-indigo-700 font-medium mt-2 inline-block">
-                        Dodaj pierwszy post
+            <form method="GET" action="{{ route('posts.index') }}" class="flex gap-2">
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ $search ?? '' }}"
+                    placeholder="Search posts…"
+                    class="border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button type="submit"
+                    class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 transition">
+                    Search
+                </button>
+                @if($search)
+                    <a href="{{ route('posts.index') }}"
+                       class="px-4 py-2 text-sm rounded-lg border hover:bg-gray-50 transition">
+                        Clear
                     </a>
-                </div>
-            @endforelse
-
+                @endif
+            </form>
         </div>
-    </main>
 
+        @if($search)
+            <p class="text-sm text-gray-500 mb-6">
+                {{ $posts->total() }} result(s) for <strong>"{{ $search }}"</strong>
+            </p>
+        @endif
 
+        @forelse($posts as $post)
+            <article class="border rounded-xl p-6 mb-6 hover:shadow-md transition bg-white">
+                <a href="{{ route('posts.show', $post->slug) }}"
+                   class="text-xl font-semibold hover:text-indigo-600 transition">
+                    {{ $post->title }}
+                </a>
+
+                <p class="mt-2 text-gray-600 text-sm">
+                    {{ Str::limit(strip_tags($post->lead ?? $post->content), 180) }}
+                </p>
+
+                <div class="flex items-center gap-4 mt-4 text-xs text-gray-400">
+                    <span>By <strong>{{ $post->author ?? 'Unknown' }}</strong></span>
+                    <span>{{ $post->created_at->diffForHumans() }}</span>
+                    <span>💬 {{ $post->comments_count }} comment(s)</span>
+                    <span>❤️ {{ $post->likes }}</span>
+                </div>
+            </article>
+        @empty
+            <div class="text-center py-20 text-gray-400">
+                <p class="text-lg">No posts found.</p>
+                @if($search)
+                    <a href="{{ route('posts.index') }}" class="text-indigo-500 underline mt-2 inline-block">
+                        View all posts
+                    </a>
+                @endif
+            </div>
+        @endforelse
+
+        @if($posts->hasPages())
+            <div class="mt-8">
+                {{ $posts->links() }}
+            </div>
+        @endif
+
+    </div>
 </x-layout>

@@ -2,56 +2,68 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Comment;
 use App\Models\Post;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class PostController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $posts = Post::all();
+        $search = $request->query('search');
 
-        return view('posts.index', [
-            'posts' => $posts,
-        ]);
+        $posts = Post::published()
+            ->search($search)
+            ->withCount('comments')
+            ->latest()
+            ->paginate(9)
+            ->withQueryString();
+
+        return view('posts.index', compact('posts', 'search'));
     }
 
-    public function show(string $slug)
+    public function show(string $slug): View
     {
-        $post = Post::where('slug', $slug)->firstOrFail();
+        $post = Post::published()
+            ->where('slug', $slug)
+            ->with(['comments'])
+            ->withCount('comments')
+            ->firstOrFail();
 
-        return view('posts.show', [
-            'post' => $post,
-        ]);
+        return view('posts.show', compact('post'));
     }
 
-    public function create()
+    public function storeComment(Request $request, string $slug): RedirectResponse
     {
-        return view('posts.create');
-    }
+        $post = Post::published()
+            ->where('slug', $slug)
+            ->firstOrFail();
 
-    public function store(Request $request)
-    {
-        $parameters = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'unique:posts,slug'],
-            'lead' => ['nullable', 'string'],
-            'author' => ['required', 'string', 'max:255'],
-            'content' => ['required', 'string'],
+        $validated = $request->validate([
+            'author_name' => 'nullable|string|max:100',
+            'body'        => 'required|string|max:2000',
         ]);
 
-        $post = new Post;
+        $post->comments()->create([
+            'author_name' => $validated['author_name'] ?? 'Anonymous',
+            'body'        => $validated['body'],
+        ]);
 
-        $post->title = $parameters['title'];
-        $post->slug = $parameters['slug'];
-        $post->lead = $parameters['lead'] ?? null;
-        $post->author = $parameters['author'];
-        $post->content = $parameters['content'];
+        return redirect()
+            ->route('posts.show', $post->slug)
+            ->with('success', 'Komentarz dodany!');
+    }
 
-        // Post::create($parameters);
+    public function like(string $slug): RedirectResponse
+    {
+        $post = Post::published()
+            ->where('slug', $slug)
+            ->firstOrFail();
 
-        $post->save();
+        $post->increment('likes');
 
-        return redirect()->route('posts.index');
+        return back()->with('success', 'Polubiono post!');
     }
 }
