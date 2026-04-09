@@ -25,6 +25,17 @@
             </form>
         </div>
 
+        {{-- Sortowanie --}}
+        <div class="flex gap-2 mb-6">
+            @foreach(['latest' => '🕒 Najnowsze', 'popular' => '❤️ Popularne', 'comments' => '💬 Komentarze'] as $val => $label)
+                <a href="{{ route('posts.index', array_merge(request()->query(), ['sort' => $val])) }}"
+                   class="px-3 py-1.5 text-xs rounded-full border transition
+                       {{ ($sort ?? 'latest') === $val ? 'bg-indigo-600 text-white border-indigo-600' : 'hover:bg-gray-50' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </div>
+
         @if($search)
             <p class="text-sm text-gray-500 mb-6">
                 {{ $posts->total() }} result(s) for <strong>"{{ $search }}"</strong>
@@ -35,11 +46,20 @@
             <article class="border rounded-xl p-6 mb-6 hover:shadow-md transition bg-white">
                 <a href="{{ route('posts.show', $post->slug) }}"
                    class="text-xl font-semibold hover:text-indigo-600 transition">
-                    {{ $post->title }}
+                    @if($search)
+                        {!! preg_replace('/(' . preg_quote(e($search), '/') . ')/iu', '<mark class="bg-yellow-200 rounded px-0.5">$1</mark>', e($post->title)) !!}
+                    @else
+                        {{ $post->title }}
+                    @endif
                 </a>
 
                 <p class="mt-2 text-gray-600 text-sm">
-                    {{ Str::limit(strip_tags($post->lead ?? $post->content), 180) }}
+                    @php $excerpt = Str::limit(strip_tags($post->lead ?? $post->content), 180); @endphp
+                    @if($search)
+                        {!! preg_replace('/(' . preg_quote(e($search), '/') . ')/iu', '<mark class="bg-yellow-200 rounded px-0.5">$1</mark>', e($excerpt)) !!}
+                    @else
+                        {{ $excerpt }}
+                    @endif
                 </p>
 
                 <div class="flex items-center gap-4 mt-4 text-xs text-gray-400">
@@ -47,6 +67,7 @@
                     <span>{{ $post->created_at->diffForHumans() }}</span>
                     <span>💬 {{ $post->comments_count }} comment(s)</span>
                     <span>❤️ {{ $post->likes }}</span>
+                    <span>👁️ {{ $post->views ?? 0 }}</span>
                 </div>
             </article>
         @empty

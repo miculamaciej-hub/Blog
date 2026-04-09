@@ -13,15 +13,18 @@ class PostController extends Controller
     public function index(Request $request): View
     {
         $search = $request->query('search');
+        $sort   = $request->query('sort', 'latest');
 
         $posts = Post::published()
             ->search($search)
             ->withCount('comments')
-            ->latest()
+            ->when($sort === 'popular',  fn($q) => $q->orderByDesc('likes'))
+            ->when($sort === 'comments', fn($q) => $q->orderByDesc('comments_count'))
+            ->when($sort !== 'popular' && $sort !== 'comments', fn($q) => $q->latest())
             ->paginate(9)
             ->withQueryString();
 
-        return view('posts.index', compact('posts', 'search'));
+        return view('posts.index', compact('posts', 'search', 'sort'));
     }
 
     public function show(string $slug): View
@@ -31,6 +34,8 @@ class PostController extends Controller
             ->with(['comments'])
             ->withCount('comments')
             ->firstOrFail();
+
+        $post->increment('views');
 
         return view('posts.show', compact('post'));
     }
